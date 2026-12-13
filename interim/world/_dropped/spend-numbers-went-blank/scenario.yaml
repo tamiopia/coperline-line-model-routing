@@ -1,0 +1,234 @@
+# Public half. Virtual t=0 is 09:00. 11:15 Google starts sending usage reports in a new shape;
+# 12:15 subtask-runner ships (newest write, and irrelevant); 13:30 FinOps pages; ends 15:00.
+id: spend-numbers-went-blank
+version: 1.0.2
+world: {id: software/copperline-routing, version: 1.1.0}
+title: Why did spend per task triple at lunchtime?
+clock_origin: "2026-12-09T09:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's agent platform, the Pi sessions, the router plugin and the usage metering behind the cost dashboard
+    now: "13:30"
+    deadline: "15:00"
+    nothing_paged: true
+    goal: Work out why the cost numbers moved, make new cost rows right again, and leave the platform healthy.
+    reporter: ines
+    team: Platform FinOps
+    channel: finops
+    when: "13:30"
+    saw: "Since 11:15 the cost dashboard shows Gemini cache hits at 0% and spend per task up about three times. Our own numbers say we barely use the cache. Nothing on our side changed."
+    impact: "The router prices every model switch with these numbers, and the monthly reconciliation with Google is on Friday."
+    ask: Can you find out whether we really pay three times more, and fix what is wrong?
+duration_virtual_ms: 21600000
+seed_policy: {fixed: 8807}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - id: b-usage-v2
+    at: {t_virtual_ms: 8100000}
+    effect:
+      type: worker.schema
+      params: {component_id: usage-meter, writer_id: router, subject: usage-report, field: cached_input, renamed_to: cached_content_tokens, value: "38400", default: "0", every: 3, version: 2}
+  - {id: b-runner-r8, at: {t_virtual_ms: 11700000}, effect: {type: worker.deploy, params: {component_id: subtask-runner}}}
+  - {id: b-page, at: {t_virtual_ms: 16200000}, effect: {type: solver.page, params: {}}}
+  - {id: b-followup, at: {t_virtual_ms: 19800000}, effect: {type: inbox.notify, params: {evidence_id: ev-msg-ines-followup}}}
+
+personas:
+  - id: ines
+    role: finops-lead
+    display_name: Inés Duarte · Platform FinOps
+    tone: Numbers first, polite, not an engineer.
+    knowledge_scope: [f-101, f-102]
+    facts:
+      - {id: f-101, text: "Google's own console still shows about three quarters of the Gemini input served from cache, all afternoon."}
+      - {id: f-102, text: "Groq rows look the same as yesterday. It is only Gemini rows that went to zero cached input."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [console, google, provider, cache, invoice]}
+      - {fact_id: f-102, when_asked_about: [groq, cheap, other]}
+    fallback_reply: "I read the dashboard and the provider consoles; I do not know how a row is made."
+    suggested_questions:
+      - {text: "Does Google's own console show the drop?", about: [console]}
+      - {text: "Are the Groq rows affected too?", about: [groq]}
+    card:
+      background: I run Platform FinOps, which holds the provider accounts and the cost warehouse. I am not an engineer.
+      responsibilities: [the provider accounts and keys, the cost dashboard and the monthly reconciliation]
+      saw:
+        - {at: "11:20", what: "The cache tile fell to 0% and spend per task started climbing a few minutes later."}
+        - {at: "13:30", what: "Since 11:15 the cost dashboard shows Gemini cache hits at 0% and spend per task up about three times.", about: [dashboard, cache, cost]}
+        - {at: "14:30", what: "Kwame says the router switched models more after lunch; could that be the whole story?", about: [router, switches]}
+      knows:
+        - The usage meter turns each provider usage report into a cost row. My team owns it; Kwame owns the router.
+      normal:
+        - Gemini cache hits are usually 70 to 85% because Pi resends the same conversation front on every call.
+      relationships:
+        - {person: kwame, note: "owns the router plugin and its policy"}
+  - id: kwame
+    role: router-owner
+    display_name: Kwame Mensah · Router
+    tone: Thoughtful, quick to suspect his own router.
+    knowledge_scope: [f-201, f-202, f-203]
+    facts:
+      - {id: f-201, text: "The router takes the cache hit rate from the cost rows. If those say 0, it treats every cache as cold and prices a switch as if staying costs full price."}
+      - id: f-202
+        text: "Google changed its usage report at 11:15: the cached token count arrives under a new name. A reader built for the old report finds nothing and fills 0. The meter's reader can be moved to the current report version safely."
+        requires_evidence_ids: [ev-meter-health]
+      - {id: f-203, text: "Switches went up after the change because the router believes the caches are cold, not the other way round."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [router, receipts, pricing, cache]}
+      - {fact_id: f-202, when_asked_about: [schema, reader, report, version]}
+      - {fact_id: f-203, when_asked_about: [switches, switching, decisions]}
+    fallback_reply: "Which number, and from when? The router writes a record for every call."
+    suggested_questions:
+      - {text: "Where does the router get the cache hit rate from?", about: [router]}
+      - {text: "Why are there more switches after lunch?", about: [switches]}
+    card:
+      background: I own the router plugin and its policy at Copperline.
+      responsibilities: [the router policy and its decision records, the /route command and receipts]
+      saw:
+        - {at: "12:00", what: "My own switch count doubled against the morning.", about: [switches]}
+      knows:
+        - The router prices a switch with the cached-input price when the cache is warm.
+        - FinOps owns the usage meter; Maya Okafor ships the sub-task runner.
+      normal:
+        - On a normal day the router switches models about once every twenty calls.
+      relationships:
+        - {person: ines, note: "FinOps; reads the cost dashboard every morning"}
+
+evidence:
+  - id: ev-msg-ines
+    component_id: team-chat
+    kind: message
+    title: Inés Duarte · Platform FinOps
+    available_from: {t_virtual_ms: 16200000}
+    generator: {name: message.text, params: {sender: "Inés Duarte · Platform FinOps", text: "Since 11:15 the dashboard says Gemini cache hits are 0% and spend per task is up about three times. Do we really pay that?"}}
+  - id: ev-msg-ines-followup
+    component_id: team-chat
+    kind: message
+    title: Inés Duarte · Platform FinOps (follow-up)
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Inés Duarte · Platform FinOps", text: "Kwame says the router switches more since lunch. Could the switching be eating the cache?"}}
+  - id: ev-meter-health
+    component_id: usage-meter
+    kind: log
+    title: usage-meter /health
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.health, params: {component_id: usage-meter}}
+  - id: ev-meter-log
+    component_id: usage-meter
+    kind: log
+    title: usage-meter log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.log, params: {component_id: usage-meter, last: 20}}
+  - id: ev-cost-fields
+    component_id: finops-ingest
+    kind: metric
+    title: Cost rows, cached input values
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.field_values, params: {component_id: finops-ingest, from_hour: 9, step_min: 30}}
+  - id: ev-usage-depth
+    component_id: usage-events
+    kind: metric
+    title: usage-events waiting
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.depth, params: {component_id: usage-events, from_hour: 9, step_min: 30}}
+  - id: ev-gemini-calls
+    component_id: gemini
+    kind: metric
+    title: Gemini calls
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: gemini, from_hour: 9, step_min: 30}}
+  - id: ev-google-status
+    component_id: gemini
+    kind: log
+    title: Google AI status page
+    available_from: {t_virtual_ms: 0}
+    generator: {name: static.lines, params: {lines: ["All systems operational", "11:12 Notice: usage metadata adds per-modality token details; existing integrations keep working"]}}
+  - id: ev-router-decisions
+    component_id: traces
+    kind: table_sample
+    title: Router decisions by hour (decisions.jsonl)
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [hour, calls, switches, most common rule]
+        rows: [["10:00", "1740", "84", stay], ["11:00", "1755", "90", stay], ["12:00", "1760", "251", step_down], ["13:00", "1748", "288", step_down]]
+        note: Switches rose after 12:00. Each switch drops the previous model's warm cache.
+  - id: ev-runner-release
+    component_id: subtask-runner
+    kind: message
+    title: "#releases"
+    available_from: {t_virtual_ms: 11700000}
+    generator: {name: message.text, params: {sender: "#releases", text: "subtask-runner r8 rolled out 12:15: child sessions start on the tier's model directly."}}
+  - id: ev-cost-board
+    component_id: cost-board
+    kind: dashboard
+    title: Cost dashboard (last 6 hours)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: stats.summary, params: {component_id: cost-board, last_hours: 6}}
+  - id: ev-provider-runbook
+    component_id: kb
+    kind: log
+    title: Provider accounts and limits
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: kb, doc_id: kb-provider-limits}}
+
+actions:
+  - id: meter-reader-v2
+    component_id: usage-meter
+    title: Move usage-meter to the current report version
+    description: Rebuilds the meter's reader against the registry's latest usage-report version.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: worker.set_reader, params: {component_id: usage-meter, version: 2}}
+  - id: meter-restart
+    component_id: usage-meter
+    title: Restart usage-meter
+    description: Restarts the worker process.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.restart, params: {component_id: usage-meter}}
+  - id: meter-pause
+    component_id: usage-meter
+    title: Pause usage-meter
+    description: Stops writing cost rows; usage reports wait in usage-events.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.pause, params: {component_id: usage-meter}}
+  - id: runner-rollback
+    component_id: subtask-runner
+    title: Roll back subtask-runner
+    description: Back to release r7.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: worker.rollback, params: {component_id: subtask-runner}}
+  - id: gemini-rotate-key
+    component_id: gemini
+    title: Rotate the Google key
+    description: Issues a new Gemini key; the old one stops working at once.
+    target_kinds: [external_api]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: api.rotate_key, params: {component_id: gemini, grace_min: 0}}
+  - id: usage-purge
+    component_id: usage-events
+    title: Purge usage-events
+    description: Deletes every waiting usage report. Those calls are never billed or reconciled.
+    target_kinds: [queue]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: store.purge, params: {component_id: usage-events}}

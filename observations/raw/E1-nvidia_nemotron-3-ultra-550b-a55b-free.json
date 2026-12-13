@@ -1,0 +1,161 @@
+{
+  "experiment": "E1 cache reporting",
+  "note": "identical prompt sent repeatedly; raw unmodified responses",
+  "prompt_sha_note": "prompt is deterministic: see build_prompt() in this script",
+  "records": [
+    {
+      "call_index": 1,
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "http_status": 200,
+      "elapsed_s": 2.84,
+      "prompt_chars": 9000,
+      "response": {
+        "id": "gen-1796725222-7pJ72ocssjdlEoRs5zvq",
+        "object": "chat.completion",
+        "created": 1796725222,
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "provider": "Nvidia",
+        "system_fingerprint": null,
+        "service_tier": null,
+        "choices": [
+          {
+            "index": 0,
+            "logprobs": null,
+            "finish_reason": "length",
+            "native_finish_reason": "length",
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "refusal": null,
+              "reasoning": "The user wants me to reply with exactly",
+              "reasoning_details": [
+                {
+                  "type": "reasoning.text",
+                  "text": "The user wants me to reply with exactly",
+                  "format": "unknown",
+                  "index": 0
+                }
+              ]
+            }
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 1598,
+          "completion_tokens": 8,
+          "total_tokens": 1606,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 8,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      },
+      "usage_summary": {
+        "values": {
+          "prompt_tokens": 1598,
+          "completion_tokens": 8,
+          "total_tokens": 1606,
+          "cost": 0,
+          "cache_discount": null,
+          "cache_write_tokens": null,
+          "prompt_tokens_details.cached_tokens": 0,
+          "prompt_tokens_details.cache_write_tokens": 0
+        },
+        "absent_fields": [
+          "cache_discount",
+          "cache_write_tokens"
+        ]
+      }
+    },
+    {
+      "call_index": 2,
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "http_status": 200,
+      "elapsed_s": 1.33,
+      "prompt_chars": 9000,
+      "response": {
+        "id": "gen-1796725224-7btnDMPI0Y76dAu0aItk",
+        "object": "chat.completion",
+        "created": 1796725224,
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "provider": "Nvidia",
+        "system_fingerprint": null,
+        "service_tier": null,
+        "choices": [
+          {
+            "index": 0,
+            "logprobs": null,
+            "finish_reason": "length",
+            "native_finish_reason": "length",
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "refusal": null,
+              "reasoning": "The user wants me to reply with exactly",
+              "reasoning_details": [
+                {
+                  "type": "reasoning.text",
+                  "text": "The user wants me to reply with exactly",
+                  "format": "unknown",
+                  "index": 0
+                }
+              ]
+            }
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 1598,
+          "completion_tokens": 8,
+          "total_tokens": 1606,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 8,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      },
+      "usage_summary": {
+        "values": {
+          "prompt_tokens": 1598,
+          "completion_tokens": 8,
+          "total_tokens": 1606,
+          "cost": 0,
+          "cache_discount": null,
+          "cache_write_tokens": null,
+          "prompt_tokens_details.cached_tokens": 0,
+          "prompt_tokens_details.cache_write_tokens": 0
+        },
+        "absent_fields": [
+          "cache_discount",
+          "cache_write_tokens"
+        ]
+      }
+    }
+  ]
+}

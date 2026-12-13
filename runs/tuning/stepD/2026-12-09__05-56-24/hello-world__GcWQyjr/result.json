@@ -1,0 +1,174 @@
+{
+    "schema_version": 1,
+    "id": "c4b92b6b-778b-41a4-aebe-79aeb89690e7",
+    "task_name": "hello-world/hello-world",
+    "trial_name": "hello-world__GcWQyjr",
+    "trial_uri": "file:///C:/Users/yoni/Documents/Copperline/runs/tuning/stepD/2026-12-09__05-56-24/hello-world__GcWQyjr",
+    "task_id": {
+        "org": "hello-world",
+        "name": "hello-world",
+        "ref": "latest"
+    },
+    "source": null,
+    "task_checksum": "68ec4eab12b2df83a844f03d2aa0d001005ae11ebdc12d83dca42ef4cd74fc93",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "hello-world/hello-world",
+            "ref": "latest",
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "hello-world__GcWQyjr",
+        "trials_dir": "runs\\tuning\\stepD\\2026-12-09__05-56-24",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "pi",
+            "import_path": null,
+            "model_name": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "skip_install": true,
+                "max_turns": 5
+            },
+            "env": {
+                "COPPERLINE_TRACE_DIR": "C:/Program Files/Git/harbor-traces",
+                "COPPERLINE_TASK_ID": "hello-world"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": [
+                {
+                    "type": "bind",
+                    "source": "C:/Users/yoni/Documents/Copperline/vendor/linux-x64",
+                    "target": "/opt/copperline",
+                    "read_only": true
+                },
+                {
+                    "type": "bind",
+                    "source": "C:/Users/yoni/Documents/Copperline/vendor/plugin",
+                    "target": "/root/.pi/agent/extensions/copperline",
+                    "read_only": true
+                },
+                {
+                    "type": "bind",
+                    "source": "C:/Users/yoni/Documents/Copperline/vendor/nvm/nvm.sh",
+                    "target": "/root/.nvm/nvm.sh",
+                    "read_only": true
+                },
+                {
+                    "type": "bind",
+                    "source": "C:/Users/yoni/Documents/Copperline/traces/harbor/D",
+                    "target": "/harbor-traces"
+                }
+            ],
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "d6a81488-516a-4bf9-94fc-ae10643963f6",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.8.0",
+        "model_info": {
+            "name": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "provider": "openrouter"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 3469,
+        "n_cache_tokens": 0,
+        "n_output_tokens": 97,
+        "cost_usd": null,
+        "model_usage": {
+            "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": {
+                "n_input_tokens": 3469,
+                "n_cache_tokens": 0,
+                "n_output_tokens": 97,
+                "cost_usd": null
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": null,
+    "verifier_environment_mode": "shared",
+    "exception_info": {
+        "exception_type": "VerifierTimeoutError",
+        "exception_message": "Verifier execution timed out after 120.0 seconds",
+        "exception_traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\yoni\\AppData\\Roaming\\uv\\tools\\harbor\\Lib\\site-packages\\harbor\\trial\\deadline.py\", line 56, in wait_for_real_time\n    result = await aw\n             ^^^^^^^^\n  File \"C:\\Users\\yoni\\AppData\\Roaming\\uv\\tools\\harbor\\Lib\\site-packages\\harbor\\verifier\\verifier.py\", line 269, in verify\n    await self.environment.exec(\n  File \"C:\\Users\\yoni\\AppData\\Roaming\\uv\\tools\\harbor\\Lib\\site-packages\\harbor\\environments\\docker\\docker.py\", line 1407, in exec\n    return await self._compose_exec(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\yoni\\AppData\\Roaming\\uv\\tools\\harbor\\Lib\\site-packages\\harbor\\environments\\docker\\docker.py\", line 1484, in _compose_exec\n    return await self._run_docker_compose_command(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\yoni\\AppData\\Roaming\\uv\\tools\\harbor\\Lib\\site-packages\\harbor\\environments\\docker\\docker.py\", line 801, in _run_docker_compose_command\n    result = await self._collect_buffered_output(\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\yoni\\AppData\\Roaming\\uv\\tools\\harbor\\Lib\\site-packages\\harbor\\environments\\docker\\docker.py\", line 831, in _collect_buffered_output\n    stdout_bytes, stderr_bytes = await process.communicate(input=stdin_data)\n                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\yoni\\AppData\\Roaming\\uv\\python\\cpython-3.12.16-windows-x86_64-none\\Lib\\asyncio\\subprocess.py\", line 201, in communicate\n    stdin, stdout, stderr = await tasks.gather(stdin, stdout, stderr)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\yoni\\AppData\\Roaming\\uv\\python\\cpython-3.12.16-windows-x86_64-none\\Lib\\asyncio\\subprocess.py\", line 181, in _read_stream\n    output = await stream.read()\n             ^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\yoni\\AppData\\Roaming\\uv\\python\\cpython-3.12.16-windows-x86_64-none\\Lib\\asyncio\\streams.py\", line 706, in read\n    block = await self.read(self._limit)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\yoni\\AppData\\Roaming\\uv\\python\\cpython-3.12.16-windows-x86_64-none\\Lib\\asyncio\\streams.py\", line 713, in read\n    await self._wait_for_data('read')\n  File \"C:\\Users\\yoni\\AppData\\Roaming\\uv\\python\\cpython-3.12.16-windows-x86_64-none\\Lib\\asyncio\\streams.py\", line 545, in _wait_for_data\n    await self._waiter\nasyncio.exceptions.CancelledError\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"C:\\Users\\yoni\\AppData\\Roaming\\uv\\tools\\harbor\\Lib\\site-packages\\harbor\\trial\\trial.py\", line 1010, in _verify_with_timeout\n    return await wait_for_real_time(verifier.verify(), timeout=timeout_sec)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\yoni\\AppData\\Roaming\\uv\\tools\\harbor\\Lib\\site-packages\\harbor\\trial\\deadline.py\", line 43, in wait_for_real_time\n    async with asyncio.timeout(timeout) as cm:\n               ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\yoni\\AppData\\Roaming\\uv\\python\\cpython-3.12.16-windows-x86_64-none\\Lib\\asyncio\\timeouts.py\", line 115, in __aexit__\n    raise TimeoutError from exc_val\nTimeoutError\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"C:\\Users\\yoni\\AppData\\Roaming\\uv\\tools\\harbor\\Lib\\site-packages\\harbor\\trial\\trial.py\", line 617, in run\n    await self._run()\n  File \"C:\\Users\\yoni\\AppData\\Roaming\\uv\\tools\\harbor\\Lib\\site-packages\\harbor\\trial\\single_step.py\", line 52, in _run\n    await self._run_verifier()\n  File \"C:\\Users\\yoni\\AppData\\Roaming\\uv\\tools\\harbor\\Lib\\site-packages\\harbor\\trial\\single_step.py\", line 109, in _run_verifier\n    self.result.verifier_result = await self._run_shared_verifier(\n                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\yoni\\AppData\\Roaming\\uv\\tools\\harbor\\Lib\\site-packages\\harbor\\trial\\trial.py\", line 1047, in _run_shared_verifier\n    return await self._verify_with_timeout(verifier, timeout_sec)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\yoni\\AppData\\Roaming\\uv\\tools\\harbor\\Lib\\site-packages\\harbor\\trial\\trial.py\", line 1014, in _verify_with_timeout\n    raise VerifierTimeoutError(\nharbor.trial.errors.VerifierTimeoutError: Verifier execution timed out after 120.0 seconds\n",
+        "occurred_at": "2026-12-09T02:59:42.736459Z",
+        "policy": {
+            "should_retry": false,
+            "should_grade": true,
+            "has_valid_reward": false
+        }
+    },
+    "started_at": "2026-12-09T02:56:52.813102Z",
+    "finished_at": "2026-12-09T02:59:51.652485Z",
+    "environment_setup": {
+        "started_at": "2026-12-09T02:56:53.021324Z",
+        "finished_at": "2026-12-09T02:57:12.242928Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-09T02:57:12.248889Z",
+        "finished_at": "2026-12-09T02:57:19.735066Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-09T02:57:19.738066Z",
+        "finished_at": "2026-12-09T02:57:40.097137Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-09T02:57:42.487185Z",
+        "finished_at": "2026-12-09T02:59:42.538010Z"
+    },
+    "step_results": null,
+    "reward_valid": false
+}

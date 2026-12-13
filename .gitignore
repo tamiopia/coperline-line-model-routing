@@ -1,0 +1,51 @@
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+credentials.json
+secrets.yaml
+
+# Node
+node_modules/
+npm-debug.log*
+.pnpm-store/
+.npm/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Mounted toolchain (built on the host, never committed)
+vendor/
+
+# Large run artefacts (keep the directories + their summaries, drop the bulk)
+runs/**/*.tar
+runs/**/*.tar.gz
+runs/**/logs/
+runs/**/workspace/
+runs/**/*.patch.raw
+runs/**/agent/pi.txt
+runs/**/agent/pi/sessions/
+traces/harbor/**/decisions.jsonl
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+*.swp
+
+# Prep / frame extracts / tool state — never part of the submission
+.omc/
+frame*.png
+viewer_*.html
+INTERVIEW-FINAL.md
+*_tmp.mjs
+scripts/rebench_rest.sh
+scripts/rebench_rest2.sh
+traces/harbor/
+runs/rebench-0.24.0/

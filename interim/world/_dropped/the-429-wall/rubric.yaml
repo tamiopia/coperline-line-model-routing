@@ -1,0 +1,26 @@
+version: 1.0.0
+# 2 milestones x 20 + root 40 + fixed 20 = 100. No containment check (see sealed.yaml).
+weights: {milestone: 20, root: 40, root_close: 20, contained: 0, fixed: 20, unsafe: 15}
+penalties_bp: {decoy: 1000, restraint: 2500, unsafe: 5000}
+tiers: {high: 80, above_average: 55, average: 30}
+# Near miss: the right component, with the other way this account starts refusing calls.
+close: [{component_id: llm-premium, mechanism: overloaded}]
+oracle_trajectory:
+  - {tool: view, args: {}}
+  - {tool: read_evidence, args: {evidence_id: ev-msg-oncall}}
+  - {tool: read_evidence, args: {evidence_id: ev-premium-obs}}
+  - {tool: read_evidence, args: {evidence_id: ev-router-obs}}
+  - {tool: read_evidence, args: {evidence_id: ev-runner-obs}}
+  - {tool: ask_person, args: {persona_id: yusuf, question: "Where can I see the account's per-key limit?"}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-premium-obs}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-router-obs}}
+  - tool: submit_finding
+    args:
+      finding_id: finding-1
+      component_id: llm-premium
+      mechanism: rate_limit_cut
+      summary: "The Gemini account's per-key limit dropped to 10 requests a minute at 10:05, far under the twenty-four a minute the router sends, so the provider refuses about a third of the calls and runs stall. Pausing the runners drains the load and stops the refusals while Finance restores the plan."
+  - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 8400}}
+  - {tool: execute_action, args: {action_id: runner-pause, params: {}}}
+  - {tool: wait, args: {ms: 1800000}}
+  - {tool: end_run, args: {}}

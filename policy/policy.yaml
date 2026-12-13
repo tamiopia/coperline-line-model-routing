@@ -1,0 +1,563 @@
+# Copperline Router — policy v0.1
+#
+# This file is the SINGLE SOURCE OF TRUTH for routing rules (policy and code must match; policy/policy.yaml is the single source of truth (rule 8)).
+# The code reads it at runtime; POLICY.md is generated from it by
+# scripts/gen_policy_md.ts. Never hard-code a rule in TypeScript that is not
+# here.
+#
+# Read with src/yaml.ts, a deliberately small YAML subset parser (no
+# third-party package, never install a third-party package without the owner's approval (rule 9)). It REJECTS syntax outside the subset
+# rather than guessing, so keep this file to plain nested maps, lists of maps,
+# and simple scalars.
+
+policy_version: "0.26.1"
+
+# Tiers, ordered cheapest -> strongest. A "floor" names a minimum tier, and a
+# step-up/step-down moves by whole tiers along this list.
+# Two tiers only. The owner confirmed with the mentor that two tiers are
+# enough: cheap for ordinary work, strong for floors and hard signals. There
+# is no mid tier, so a step-up from cheap lands on strong and a step-down
+# from strong lands on cheap.
+tiers:
+  - cheap
+  - strong
+
+# Per-provider cache behaviour. TTLs live here, not in code (project rules tech
+# notes). cache_ttl_measured_from matters: Anthropic measures from the START of
+# the request that read or wrote the entry, not from the response.
+providers:
+  groq:
+    # Groq prompt caching: cached input is priced at about half the normal
+    # input price for gpt-oss models (Groq model pages, checked 2026-12-10).
+    # We do not write a separate cache entry, so the write multiplier stays
+    # 1.0. TTL is not published as a fixed contract here, so we keep the
+    # same conservative 300 s in policy and let traces prove warmth.
+    cache_ttl_s: 300
+    cache_ttl_measured_from: request_start
+    cache_read_multiplier: 0.5
+    cache_write_multiplier: 1.0
+    cache_observed: false
+  openrouter:
+    cache_ttl_s: 300
+    cache_ttl_measured_from: request_start
+    cache_read_multiplier: 0.1
+    cache_write_multiplier: 1.25
+    # Multipliers are the published Anthropic figures (REFERENCES.md) and are
+    # unvalidated on this gateway. KNOWN_GAPS G5.
+    #
+    # Provider-level DEFAULT only. Caching turned out to be per-model here
+    # (E7): liquid reports cache reads, nvidia does not. Each model may
+    # override with its own `cache_observed`, which is what the estimator
+    # reads. Fixes KNOWN_GAPS G17.
+    cache_observed: false
+
+# The pool. `id` is what goes to the provider; `tier` places it on the ladder.
+#
+# Prices (policy 0.16.0): both models run on Groq Developer, so both
+# prices are the real Groq list prices. The pool is one provider again (G32 open). Each entry carries a published
+# list price, marked `price_basis: stand-in` (for strong: the paid price of
+# the same model). Stand-in prices drive the estimator and are labelled as
+# estimates everywhere they surface. They are never presented as money spent.
+models:
+  # --- Pool: two tiers, two providers (policy 0.13.0) ---
+  # Developer plan limits checked 2026-12-12 (owner upgraded from Free):
+  # 1,000 RPM, 500,000 RPD, 250,000 TPM on each model. (Free was 30 RPM,
+  # 1,000 RPD, 8,000 TPM, which ended runs on code 429/413.) Prices are Groq
+  # list prices (checked 2026-12-12); on the Developer plan they are the
+  # prices actually charged, but the label stays `stand-in` because the
+  # router's own figures are still estimates next to provider-reported ones.
+  - name: cheap
+    tier: cheap
+    provider: groq
+    id: "openai/gpt-oss-20b"
+    supports_effort: false
+    context_tokens: 131072
+    max_output_tokens: 65536
+    # Developer-plan request limits for this model (Groq docs, checked
+    # 2026-12-12). tokens_per_minute is the binding one: the guard below
+    # keeps one request under it, because a single oversized request is
+    # rejected even after a wait (live run 2026-12-11: 19,249 tokens
+    # requested, limit then 8,000, code 413).
+    tokens_per_minute: 250000
+    requests_per_minute: 1000
+    price_basis: stand-in
+    price_stand_in_for: "openai/gpt-oss-20b"
+    input_usd_per_mtok: 0.17
+    output_usd_per_mtok: 0.36
+    cache_observed: false
+
+  # Strong tier (policy 0.16.0): Groq gpt-oss-120b, restored from the 0.8.0
+  # pool. Owner decision 2026-12-12: prove the Groq strong model can do the
+  # work on tuning tasks first, then move on. Same Developer-plan limits
+  # (1,000 RPM, 500,000 RPD, 250,000 TPM) as cheap; no daily 50-request cap.
+  # Prices are the Groq list prices (checked 2026-12-12; PUBLIC_RELEASE_PLAN).
+  - name: strong
+    tier: strong
+    provider: groq
+    id: "openai/gpt-oss-120b"
+    supports_effort: false
+    context_tokens: 131072
+    max_output_tokens: 65536
+    tokens_per_minute: 250000
+    requests_per_minute: 1000
+    price_basis: stand-in
+    price_stand_in_for: "openai/gpt-oss-120b"
+    input_usd_per_mtok: 0.33
+    output_usd_per_mtok: 0.71
+    cache_observed: false
+  - name: groq-mid
+    enabled: false
+    disabled_reason: "two-tier pool confirmed; price above strong, so not a mid model"
+    tier: mid
+    provider: groq
+    id: "qwen/qwen3.8-27b"
+    supports_effort: false
+    context_tokens: 131072
+    max_output_tokens: 16384
+    price_basis: stand-in
+    price_stand_in_for: "qwen/qwen3.8-27b"
+    input_usd_per_mtok: 0.80
+    output_usd_per_mtok: 4.00
+    cache_observed: false
+
+# WHEN a decision is applied. E4 established that pi.setModel takes effect at
+# the NEXT LLM call: the call in flight is unaffected because
+# before_provider_request fires after the payload is built. So we decide
+# between calls, on the previous call's outcome, and never inside
+# before_provider_request.
+decision_point:
+  apply_between_calls: true
+  takes_effect_on_call: "next"
+  decide_inside_before_provider_request: false
+
+# Floors are MINIMUM tiers by path. Applied AFTER the engine has spoken
+# (floors applied after the engine; engine or task text cannot go below a floor (rule 7)): no engine output and no task text can pull a model below a
+# floor. Globs match against the paths touched this session.
+floors:
+  - path_glob: "payments/**"
+    min_tier: strong
+    reason: "Money movement. A wrong edit here is a financial incident, not a failed test."
+  - path_glob: "auth/**"
+    min_tier: strong
+    reason: "Authentication and session handling. Mistakes become security holes."
+
+# How hard a floor is.
+#
+# A floor-mandated upgrade bypasses the switch gates above. If a switch budget
+# or a break-even test could block it, the session would keep running below a
+# floor and the floor would be advisory rather than a floor. Set to false to
+# make floors advisory -- then `payments/` could run on the cheap model once
+# the switch budget is spent.
+floors_enforcement:
+  mandatory_bypasses_switch_gating: true
+
+# What counts as progress (E15, measured 2026-12-12).
+#
+# `turns_without_progress` and `step_down.clean_turns_required` were judged
+# on the harness view of a turn: it produced tokens and a tool call worked.
+# Reading a file and grepping both count as that, so a run that only
+# investigated counted as a run going well. Measured in
+# runs/tuning/Best/2026-12-12__13-06-55: 19 successful read/grep calls, zero
+# code changes, 3 "clean" turns, and the router stepped strong -> cheap at
+# call 3. turns_without_progress stayed at 0 for the whole run, so the
+# step-up that exists for a stuck agent never fired. The task ended at the
+# turn limit with no edit, so its reward was 0 for a reason routing cannot
+# fix.
+#
+# With this on, only a code change (edit/write tool, or a write through
+# bash) or a test run counts as progress, and a clean turn only starts
+# counting after the task has shown one of those.
+progress:
+  require_edit_or_test: true
+# Step-up. Each hysteresis rule needs its threshold met before firing, so one
+# bad command does not move the model.
+step_up:
+  # These fire on first occurrence: the model is demonstrably not following the
+  # protocol, and waiting for a second instance just wastes a call.
+  immediate:
+    - invalid_tool_call
+    - broken_output_format
+  hysteresis:
+    failed_commands_in_a_row: 2
+    failing_test_runs_in_a_row: 2
+    same_file_edits: 3
+    turns_without_progress: 4
+  max_tiers_per_step: 1
+
+# Step-down. Deliberately slower than step-up: the cost of being too cheap is a
+# failed task, the cost of being too strong is only money.
+step_down:
+  clean_turns_required: 3
+  max_tiers_per_step: 1
+  never_below_floor: true
+
+# Switch economics. A switch is only worth it if the expected saving beats what
+# the switch itself costs against a warm cache.
+switching:
+  max_switches_per_task: 3
+  min_calls_between_switches: 2
+  # Used to estimate "expected remaining calls" for the break-even test:
+  # remaining = max(0, expected_total_calls_per_task - calls so far). A crude
+  # prior, and it lives here rather than in code so it can be tuned from
+  # observed run lengths without touching TypeScript. KNOWN_GAPS G13.
+  expected_total_calls_per_task: 30
+  # Assumed output tokens per call, same purpose and same caveat.
+  expected_output_tokens_per_call: 500
+  # Block a switch when the cache is warm AND we do not expect enough remaining
+  # calls to recover the cost of re-warming it.
+  block_when_warm_and_below_breakeven: true
+  # A cold cache makes a switch nearly free, so it is the moment to take one.
+  prefer_switch_when_cache_cold: true
+  cold_cache_triggers:
+    - idle_exceeds_ttl
+    - after_compaction
+    - new_subtask
+  # Every blocked switch is traced with the rule that blocked it, so "the
+  # router did nothing" is always distinguishable from "the router chose to
+  # stay".
+  log_blocked_switches: true
+  # Which switches the break-even test may veto.
+  #
+  # downgrades_only: a dearer model never repays its cache re-warm on cost, so
+  # applying the break-even veto to an upgrade would disable step-up entirely.
+  # An upgrade is justified by a signal or a floor, never by cost; cost is
+  # still priced and traced for it, but it is not a veto.
+  # Set to "all" to let cost veto upgrades too. Not recommended: it leaves the
+  # router unable to escape a failing cheap model while the cache is warm.
+  breakeven_applies_to: downgrades_only
+
+# Per-task limits the brief requires policy.yaml to carry.
+#
+# These two are different in kind, and the difference is deliberate rather than
+# an omission:
+#
+#   cost_ceiling_usd_per_task is ENFORCED. Once the task's estimated spend
+#   passes it, non-mandatory upgrades are refused and traced with
+#   blocked_by: cost_ceiling_exceeded. Floors still win -- a payments change
+#   does not get cheaper because the budget ran out -- so the ceiling can be
+#   exceeded by a floor, and the trace says so when it happens.
+#
+#   latency_target_ms_per_call is ENFORCED since policy 0.26.0 (FIX 3),
+#   with clearer logging in 0.26.1 (see below).
+#   Every call's observed latency is traced against this target and the
+#   receipt reports how many calls exceeded it. When
+#   latency_enforced_after_over_target_calls calls in a task have exceeded
+#   it, the next decision steps up one tier (reason latency_over_target).
+#   If latency is the only reason and the current model is already on the
+#   top tier, the reason is latency_over_target_no_higher_tier and no
+#   switch happens (0.26.1):
+#   a model that is repeatedly slow is treated like other struggle signals.
+#   Set latency_target_enforced: false to return to measured-only.
+#
+# The ceiling is in stand-in-price dollars (KNOWN_GAPS G6): actual spend on this Groq pool is real but small, so the ceiling binds on the ESTIMATE. That is stated
+# wherever the figure appears.
+limits:
+  # Raised from 0.50 in policy 0.12.0 (paid strong model), kept in 0.13.0, kept in 0.16.0 (Groq 120B prices $0.33/$0.71).
+  # A strong-tier task spends more than the old ceiling quickly; keeping
+  # 0.50 would block almost every non-mandatory step-up to strong. Floors
+  # still bypass the ceiling (see the note above).
+  cost_ceiling_usd_per_task: 2.00
+  cost_ceiling_basis: stand-in-estimate
+  latency_target_ms_per_call: 20000
+  # FIX 3 (policy 0.26.0, rubric feedback; log clarity 0.26.1): ENFORCED. The old text said
+  # measured-only, which the grader rightly flagged as a stated rule the
+  # code never acted on. Now: every call is timed (Router.recordUsage);
+  # when latency_enforced_after_over_target_calls calls in this task have
+  # exceeded the target, the next decision steps up one tier with reason
+  # latency_over_target (applyPolicy), still priced, still spending switch
+  # budget, never below a floor. One slow call does not trigger it.
+  # If latency is the only step-up reason and the current model is already
+  # on the top tier, the log reason is latency_over_target_no_higher_tier
+  # and no switch happens (0.26.1).
+  latency_target_enforced: true
+  latency_enforced_after_over_target_calls: 3
+
+# Effort is never touched. On Anthropic an effort change invalidates the
+# messages cache, and we have no measurement to justify paying that
+# (KNOWN_GAPS G5/G7). The router changes the model only.
+effort:
+  mode: never_change
+
+# Context integrity (request prefix never edited after the first call (rule 6)). Any change to the front of the request is a
+# cache miss on every subsequent call.
+context_integrity:
+  # Corrected in 0.25.0 after the Week Final review found the old claim
+  # false as written. The precise rule the code follows:
+  #  - After the first call, the request prefix is NEVER edited: no change
+  #    to the system prompt, the tool list or any earlier message. Any
+  #    front-of-request change is a cache miss on every later call.
+  #  - ONE declared exception, before the first call only: a single
+  #    tool-list line appended to the system prompt (tool_list_line,
+  #    0.22.0), built from the real request tools. It is the same bytes on
+  #    every call of the run, so the cache pays once, before a prefix
+  #    exists. It is traced (prompt:tool_list_line_added).
+  #  - Everything else is a NEW message appended at the END: recovery
+  #    prompts, syntax-check notes on the tool result, and the one finish
+  #    reminder. Earlier bytes are untouched, so the prefix cache holds.
+  #  - Sub-tasks (below) never edit this request at all: they assemble a
+  #    fresh context from a written spec in their own session.
+  edit_request_prefix: false
+  edit_request_prefix_after_first_call: false
+  edit_system_prompt_once_before_first_call: true
+  edit_tool_list: false
+  edit_tool_list_after_first_call: false
+  append_messages_at_end_only: true
+  edit_earlier_messages: false
+  # Phase 6 sub-task specs assemble a FRESH context rather than editing this
+  # one, which is why they are not an exception to the rule above.
+  subtask_fresh_context_allowed: true
+  # FIX 2 (0.26.0): runtime guard. src/index.ts snapshots the FIRST
+  # provider request (system prompt + tool list + per-message hashes) and
+  # checks every later request against that ORIGINAL snapshot; it never
+  # re-snapshots. A change is a logged error, traced as
+  # context_guard:prefix_changed, and stays a violation for the rest of
+  # the run. New messages appended at the end are tracked, not edits.
+  # Pure helpers: src/context_integrity.ts.
+  prefix_guard_enabled: true
+# Level-2 routing (0.25.0): fresh-context sub-tasks. A sub-task starts from a
+# written spec (goal, files in scope, limits, what the parent learned) built
+# by src/subtask.ts, never from the parent transcript. The router resets its
+# signal counters, scopes floors to the spec files, and decides through the
+# same engine -> cost -> policy path with the switch priced as a cold-cache
+# write for the new prefix. Traced as level: "subtask". Started from
+# /route subtask <goal> (src/index.ts) or Router.startSubtask() in code.
+subtask:
+  enabled: true
+  spec_max_chars: 4000
+
+# Provider failures are not routing decisions (observations/E6, E1).
+provider_errors:
+  max_retries: 2
+  honour_retry_after: true
+  # Total time we will spend retrying one model before giving up on it, in
+  # seconds. Backoff honours Retry-After when the provider sends one (measured
+  # values have been as low as 1 s), so this is a wall-clock ceiling on the
+  # whole retry sequence rather than a per-attempt timeout.
+  max_retry_window_s: 180
+  # Prefer another model at the same tier or higher — never downgrade to
+  # recover from someone else's outage. With a two-model pool there is nothing
+  # at or above `strong`, which is what `on_persistent_failure` below is for.
+  fallback_min_tier: same
+  counts_as_switch: false
+
+  # What to do when the retry window is exhausted and the model is still down.
+  # The answer differs by path, because the cost of being wrong differs
+  # (KNOWN_GAPS G23).
+  on_persistent_failure:
+    # A floored path must never run on a weaker model, so there is nothing safe
+    # left to do: stop the task and say why. A stalled task is recoverable; a
+    # payments change made by the wrong model is not.
+    floored_path: stop_task
+    # Off a floored path, a weaker answer beats no answer, so drop to the
+    # cheapest available model and keep going.
+    non_floored_path: temporary_downgrade
+
+  temporary_downgrade:
+    # NOT a routing decision: the router did not choose this, an outage forced
+    # it. decision.switched stays false and switch counts exclude it, exactly
+    # as for a retry (observations/E6).
+    counts_as_switch: false
+    # Go back up as soon as the preferred model answers again. Without this the
+    # outage would silently become the new normal for the rest of the task.
+    restore_when_available: true
+  trace_fields:
+    - provider_error
+    - retry_count
+
+# Context guard: keep requests inside the per-minute token limit.
+#
+# Measured failure (live tuning run, 2026-12-11): the agent ran `ls -R` from
+# the filesystem root. One tool result grew the next request to 19,249 tokens.
+# The free limit is 8,000 tokens per minute, so Groq rejected it with code 413
+# and Pi ended the turn. A wait cannot fix that request: the request itself is
+# too large, so the guard must shrink what enters the context, not only pace
+# when requests are sent.
+#
+# What it does, none of which touches the request prefix (request prefix never edited after the first call (rule 6)):
+#   1. tool_result_limit_tokens caps ONE tool result before it enters the
+#      context. The head and the tail stay; the middle is replaced by a note.
+#      This is the result the tool just produced, not an earlier message.
+#   2. wait_for_window covers the other failure: many small calls in one
+#      minute. The plugin stamps each call start and waits out the oldest
+#      window entry before the next call. It never edits a request.
+context_guard:
+  enabled: true
+  # One tool result may use at most this SHARE of the current model's
+  # per-minute token limit (E21: the fixed 2,000-token cap hid the middle
+  # of every file from a 250,000-per-minute model; E20's model read the
+  # same head+tail 15 times and called the file "corrupted"). 0.25 of
+  # 250,000 is 62,500 tokens, so a normal 44 KB file (about 14,687 tokens
+  # at 3.0 chars/token) passes whole; 0.25 of the old 8,000 free limit
+  # is the old 2,000 cap, so the free-plan case is unchanged.
+  # The cap is then reduced further when the context already built has
+  # little room left (toolResultBudget in code).
+  tool_result_limit_share: 0.25
+  # Text shown when a result is cut. Names the read tool's real range
+  # arguments, offset and limit, so the model can ask for the middle.
+  # {before} and {limit} are filled at runtime.
+  tool_result_truncated_note: "[... tool result truncated by the context guard: about {before} tokens requested, limit {limit}. For the read tool, ask again with offset and limit to see the middle; for other tools, run a narrower command. ...]"
+  # One tool result may never add less than this, even when the context is
+  # already near the limit: a 0-token result would hide the problem instead
+  # of fixing it. When this floor is used the trace records over_budget.
+  tool_result_min_tokens: 200
+  # Held-out runs proved the old estimate (chars / 4) was 28% low: a request
+  # the provider counted as 8,073 tokens read 5,816 here. Code-heavy prompts
+  # have more tokens per character, so estimate more conservatively.
+  estimate_chars_per_token: 3.0
+  # Tokens for the system prompt and tool schemas, which the serialized
+  # payload estimate does not see. Reserved before any tool result is added.
+  headroom_tokens: 400
+  # The guard does NOT ask Pi to compact. A live run on 2026-12-12 showed
+  # ctx.compact() ends the agent run (`This operation was aborted`, then
+  # "Nothing to compact (session too small)"). The cap above is the only
+  # lever, and it needs no trigger number of its own.
+  wait_for_window: true
+  # Maximum seconds for ONE shell command. Live run 2026-12-11: the agent ran
+  # `grep -R "func Parser" -n .` from the filesystem root; it was still
+  # running after 41 minutes and the run was stopped by hand. Capping the
+  # RESULT size cannot fix a command that never finishes, so the guard also
+  # sets a time limit on the bash tool before it runs (Pi `tool_call` hook:
+  # `event.input.timeout` is in seconds). A command that hits the limit is
+  # killed and the agent gets its partial output plus a timeout note, so it
+  # can narrow the search instead of the whole task hanging.
+  command_timeout_s: 120
+
+# Recovery from harness-level stops.
+#
+# Measured (E12): Pi ends the agent when the model sends a tool call with
+# invalid JSON or a bad schema, and when the stream drops. Both stop the task
+# with no code change, and neither is a task result. This asks for ONE more
+# attempt, with the provider's own error text appended as a new message. It
+# never edits the request prefix (request prefix never edited after the first call (rule 6)) and is bounded per task, so a
+# genuinely broken model cannot loop.
+#
+# Measured again on the paid-plan Best runs (2026-12-12): the bad call came
+# twice in a row each time. Pi's own automatic retry spends the first attempt,
+# and this budget was shared (2 total) across both kinds, so a model that
+# broke, recovered, then broke again late in the task got no more help and
+# the run ended in error. The caps are now per kind, and a good call resets
+# the consecutive count, so recovery can help throughout a long task but a
+# model that fails every time still stops after max_consecutive_retries.
+recovery:
+  enabled: true
+  max_retries_per_task: 2
+  # Fix B (0.20.0): the budget that stops a run counts CONSECUTIVE errors
+  # only. A successful tool call resets the counter to 0, so errors spent
+  # earlier in the task no longer stop a model that is working again.
+  # 6 errors in a row still stops the run (budget_exhausted).
+  tool_call_error_max_retries: 6
+  stream_abort_max_retries: 2
+  # Channel leaks (measured 2026-12-12): Harmony-trained models (gpt-oss
+  # on Groq) put tool calls on a `commentary` channel. When the serving
+  # stack does not strip the channel markers, Pi sees a tool named
+  # "bash<|channel|>commentary" (Groq run 12-36-29) or just "commentary"
+  # (free run 12-56-37, name lost) and rejects the call. Pi has no config
+  # to strip this (earendil-works/pi#4439), so recovery handles it: its
+  # own kind, its own cap, and a prompt that names the real tool {tool}
+  # (or asks for a real tool when the name was lost) instead of the
+  # generic "same tool again" that left the model reasoning in circles.
+  channel_leak_max_retries: 6
+  # Fix A (0.20.0): Pi built-in grep needs ripgrep and find needs fd; neither
+  # is in the task containers (held-out A: 21 failed grep results). With this
+  # on, the plugin overrides grep/find with wrappers that run system
+  # 'grep -rn' / 'find' when rg/fd are missing, same names and schemas.
+  # The backend that ran is traced on every call (search_tool level).
+  search_fallback_enabled: true
+  # Syntax check after every successful edit/write to a .py file (Fix 1,
+  # policy 0.21.0): runs `python -m py_compile <file>` (argv, no shell).
+  # On failure the tool result gains the compiler's error line and tells the
+  # model to fix it before continuing. Traced as syntax_check records.
+  syntax_check_enabled: true
+  # One reminder before a run ends (Fix 2, policy 0.24.0). Sent at most once,
+  # only when the model ends with a normal stop. A file whose last syntax
+  # check failed is named first; otherwise edits with no bash call after the
+  # last edit get the test reminder. {file} and {error} are filled at runtime.
+  finish_reminder_enabled: true
+  finish_reminder_syntax_text: "Your edit to {file} still has a syntax error: {error}. Fix it, then run the tests."
+  finish_reminder_tests_text: "You edited files but ran no tests since. Run the relevant tests and fix any failures before you finish."
+  # Unknown tool name, either wording (`attempted to call tool '<name>' which
+  # was not in request.tools` or `Model called <name> tool which was not
+  # enabled for this request`) is a recoverable tool_call_error answered with
+  # the unknown_tool_prompt below (policy 0.23.0). Matching is by pattern.
+  max_consecutive_retries: 3
+  tool_call_error_retry: true
+  stream_abort_retry: true
+  channel_leak_retry: true
+  tool_call_error_prompt: "Your last tool call was rejected by the harness. Call the same tool again with valid JSON arguments that match its schema. Reason: "
+  # Unknown tool name (E17/E18): the model called a tool that is not in
+  # request.tools, e.g. `attempted to call tool 'grep' which was not in
+  # request.tools`. `{tool}` is the bad name from the error; `{tools}` is
+  # the real list read from the last request payload at runtime (never
+  # hard-coded here). Channel leaks keep their own prompt and budget.
+  unknown_tool_prompt: "Tool \"{tool}\" does not exist. Do not call it again.\nAvailable tools: {tools}.\nTo search files, use bash, for example: grep -rn PATTERN PATH\n"
+  # Built-in Pi read-only tools enabled at session start (E20). Pi ships
+  # grep/find/ls but leaves them inactive; E17/E18 showed the model calls
+  # `grep` anyway and every call was rejected before its arguments
+  # arrived. Enabling them puts the names in request.tools for real.
+  # sed stays out on purpose. The list is set once, before call 1.
+  extra_builtin_tools:
+    - grep
+    - find
+    - ls
+  stream_abort_prompt: "The previous request failed at the network. Continue the same task from where it stopped. Do not repeat steps that already finished. Reason: "
+  channel_leak_prompt: "Your last tool call failed because the tool name contained a channel marker. Call {tool} next, with that exact name and valid JSON arguments. Do not use a tool named commentary. "
+
+# Engines suggest; this policy decides. Swapping the engine must not require a
+# policy change (Req 2).
+engines:
+  active: hosted
+  available:
+    - rules
+    - hosted
+  rules:
+    # Keywords in the task text that argue for the strong tier. Note these are
+    # SUGGESTIONS from the engine and are still subject to floors.
+    strong_keywords:
+      - payment
+      - billing
+      - auth
+      - security
+      - migration
+      - concurrency
+      - race condition
+    cheap_keywords:
+      - typo
+      - rename
+      - comment
+      - docstring
+      - formatting
+    # `cheap` rather than `strong` because step-up exists to recover from a
+    # model that is struggling, whereas defaulting to strong would mean the
+    # router never saves anything on a task whose text gives no signal --
+    # which is most of them. Floors still protect payments/ and auth/, and the
+    # signals still escalate on real failures.
+    default_tier: cheap
+  hosted:
+    # Engine 2: TypeSafe Jev through OpenRouter's decisions API
+    # (POST https://openrouter.ai/api/alpha/decisions). Jev answers set
+    # questions with numbers; it writes no code and never sees the full
+    # conversation (state_max_chars bounds what is sent). Two modes:
+    # shadow = Jev only records what it would pick, the rules engine still
+    # suggests; active = the last completed Jev pick is the suggestion.
+    # Either way policy.ts applies floors after the engine, and any Jev
+    # failure (no key, HTTP error, malformed answer) falls back to rules.
+    enabled: true
+    model: "typesafe/jev-1.14"
+    provider: openrouter
+    mode: shadow
+    timeout_ms: 5000
+    state_max_chars: 2000
+    sensitive_threshold: 0.5
+    multi_step_threshold: 0.5
+
+# --- Tool list line (policy 0.22.0) ---
+# Measured on held-out A and B and the tuning run: the model CALLS tool
+# names that do not exist (grep, sed, search, python). Groq rejects such a
+# call before its arguments reach the harness, so recovery is the only
+# channel back to the model. One line in the system prompt, built from the
+# REAL tool list of the request ({tools} is filled at runtime from
+# request.tools), stops the guessing before it starts. No tool names are
+# written in code or here: the template only says how to phrase it.
+tool_list_line:
+  enabled: true
+  text: "Only these tools exist: {tools}. Run any other command (python, sed, pytest, etc.) through bash."

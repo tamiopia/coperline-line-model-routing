@@ -1,0 +1,23 @@
+# Convenience wrapper around docker/Dockerfile. Same mount rules as run.sh:
+# only this repo plus a scratch volume; no host home.
+services:
+  pi:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        PI_VERSION: "1.8.0"
+    image: copperline-pi:1.8.0
+    env_file:
+      - ../.env
+    volumes:
+      - ..:/repo
+      - work:/work
+    working_dir: /repo
+    mem_limit: 4g
+    stdin_open: true
+    tty: true
+    command: bash
+
+volumes:
+  work:

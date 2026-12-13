@@ -1,0 +1,11 @@
+{"ts":"2026-12-08T10:27:42.766Z","event":"probe_loaded","target":"openrouter/liquid/lfm-3-1.7b:free","switch_after_call":1}
+{"ts":"2026-12-08T10:27:43.121Z","event":"session_start","ctx_model":"openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"}
+{"ts":"2026-12-08T10:27:43.311Z","event":"before_provider_request","call_index":1,"payload_model":"nvidia/nemotron-3-ultra-550b-a55b:free","ctx_model":"openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"}
+{"ts":"2026-12-08T10:27:43.331Z","event":"model_select","from":"openrouter/nvidia/nemotron-3-ultra-550b-a55b:free","to":"openrouter/liquid/lfm-3-1.7b:free","source":"set","at_call_index":1}
+{"ts":"2026-12-08T10:27:43.353Z","event":"setmodel_called","during_call_index":1,"target":"openrouter/liquid/lfm-3-1.7b:free","returned":true,"ctx_model_immediately_after":"openrouter/liquid/lfm-3-1.7b:free"}
+{"ts":"2026-12-08T10:27:44.598Z","event":"after_provider_response","call_index":1,"status":200,"retry_after":null}
+{"ts":"2026-12-08T10:27:47.376Z","event":"assistant_message_end","call_index":1,"message_model":"nvidia/nemotron-3-ultra-550b-a55b:free","usage":{"input":3827,"output":89,"cacheRead":0,"cacheWrite":0,"reasoning":32,"totalTokens":3916,"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"total":0,"totalFromProvider":true}}}
+{"ts":"2026-12-08T10:27:47.433Z","event":"before_provider_request","call_index":2,"payload_model":"liquid/lfm-3-1.7b:free","ctx_model":"openrouter/liquid/lfm-3-1.7b:free"}
+{"ts":"2026-12-08T10:27:48.139Z","event":"after_provider_response","call_index":2,"status":200,"retry_after":null}
+{"ts":"2026-12-08T10:27:48.333Z","event":"assistant_message_end","call_index":2,"message_model":"liquid/lfm-3-1.7b:free","usage":{"input":5243,"output":57,"cacheRead":0,"cacheWrite":0,"reasoning":54,"totalTokens":5300,"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"total":0,"totalFromProvider":true}}}
+{"ts":"2026-12-08T10:27:48.348Z","event":"session_shutdown","total_calls_seen":2}

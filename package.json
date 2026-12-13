@@ -1,0 +1,23 @@
+{
+  "name": "copperline-router",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Model-routing plugin for the Pi coding agent: an engine suggests, a readable policy decides, and every switch is priced against the warm prompt cache before it happens.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "pi": {
+    "extensions": [
+      "src/index.ts"
+    ]
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test test/*.test.ts",
+    "policy:gen": "node --experimental-strip-types scripts/gen_policy_md.ts",
+    "policy:check": "node --experimental-strip-types scripts/gen_policy_md.ts --check"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

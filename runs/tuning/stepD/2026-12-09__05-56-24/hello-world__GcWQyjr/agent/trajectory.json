@@ -1,0 +1,112 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a258bc-0079-7654-860a-272b46743bf1",
+  "agent": {
+    "name": "pi",
+    "version": "1.8.0",
+    "model_name": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-09T02:57:28.573Z",
+      "source": "user",
+      "message": "Create a file called hello.txt with \"Hello, world!\" as the content.",
+      "extra": {
+        "pi_event_id": "0e4faee7",
+        "pi_parent_id": "b373b1a6"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-09T02:57:36.893Z",
+      "source": "agent",
+      "model_name": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "message": "",
+      "reasoning_content": "The user wants me to create a file called hello.txt with \"Hello, world!\" as the content. I'll use the write tool to do this.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-444627e1-ab9b-4327-9604-2924113ae215",
+          "function_name": "write",
+          "arguments": {
+            "path": "/app/hello.txt",
+            "content": "Hello, world!"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-444627e1-ab9b-4327-9604-2924113ae215",
+            "content": "Successfully wrote to /app/hello.txt",
+            "extra": {
+              "tool_name": "write",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 1686,
+        "completion_tokens": 72,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 31,
+          "pi_total_tokens": 1758
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "d852d470",
+        "pi_parent_id": "0e4faee7",
+        "provider": "openrouter",
+        "api": "openai-completions",
+        "response_id": "gen-1796785052-YYCrTL337WfV7y8GbTsl",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-09T02:57:39.957Z",
+      "source": "agent",
+      "model_name": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "message": "Created `/app/hello.txt` with the content \"Hello, world!\".",
+      "reasoning_content": "The file has been created successfully.",
+      "metrics": {
+        "prompt_tokens": 1783,
+        "completion_tokens": 25,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 7,
+          "pi_total_tokens": 1808
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "e251153d",
+        "pi_parent_id": "5532d0e0",
+        "provider": "openrouter",
+        "api": "openai-completions",
+        "response_id": "gen-1796785058-gaw45QauIBVcouc1miW5",
+        "response_model": null,
+        "stop_reason": "stop",
+        "raw_stop_reason": "stop"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 3469,
+    "total_completion_tokens": 97,
+    "total_cached_tokens": 0,
+    "total_steps": 3,
+    "extra": {
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 38,
+      "pi_total_tokens": 3566
+    }
+  }
+}

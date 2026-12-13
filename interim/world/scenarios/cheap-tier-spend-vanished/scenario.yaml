@@ -1,0 +1,170 @@
+# Public half. Virtual t=0 is 09:00. 10:40 the cheap provider account answers in the vendor's new
+# API version; 12:10 task-runner r4 ships (newest write, and irrelevant); 13:40 Finance pages; 14:15
+# a follow-up; ends 15:30.
+id: cheap-tier-spend-vanished
+version: 1.0.3
+world: {id: software/copperline-routing, version: 1.0.3}
+title: The cheap tier stopped costing anything
+clock_origin: "2026-12-10T09:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's agent platform — the Pi sessions, the router plugin and the two provider accounts behind it
+    now: "13:40"
+    deadline: "15:30"
+    nothing_paged: true
+    goal: Find out why one account's spend reads zero, make the spend numbers trustworthy again, and keep the platform healthy.
+    reporter: ines
+    team: Platform FinOps
+    channel: finops
+    when: "13:40"
+    saw: "The cheap provider account has billed nothing since about 10:40, although the router sends it more work than that. Our own vendor page shows the calls and the tokens. The daily budget has not alarmed for two days because of it."
+    impact: "Spend control is blind: the budget cannot alarm on an account that reports zero, and the monthly reconciliation is on Monday."
+    ask: Why does the cheap account read zero, and can you make its spend visible again?
+duration_virtual_ms: 23400000
+seed_policy: {fixed: 2276}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-economy-v2, at: {t_virtual_ms: 6000000}, effect: {type: noop, params: {}}}
+  - {id: b-runner-r4, at: {t_virtual_ms: 11400000}, effect: {type: noop, params: {}}}
+  - {id: b-page, at: {t_virtual_ms: 16800000}, effect: {type: solver.page, params: {}}}
+  - {id: b-followup, at: {t_virtual_ms: 18900000}, effect: {type: inbox.notify, params: {evidence_id: ev-msg-ines-followup}}}
+
+personas:
+  - id: ines
+    role: finops-lead
+    display_name: Inés Duarte · Platform FinOps
+    tone: Numbers first, polite, not an engineer.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "The cheap account's own page shows the calls and the tokens all afternoon; our dashboard shows that account at zero spend since 10:40."}
+      - {id: f-102, text: "The strong account's rows look normal. Only the cheap account moved."}
+      - {id: f-103, text: "The budget alarms off the meter, which is my team's. Yusuf owns the router and which account a task goes to."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [vendor, page, zero, spend]}
+      - {fact_id: f-102, when_asked_about: [strong, other, premium]}
+      - {fact_id: f-103, when_asked_about: [budget, alarm, owner]}
+    fallback_reply: I read the dashboard and the vendor pages; I do not know how a row is made.
+    suggested_questions:
+      - {text: "Does the vendor's page show the calls?", about: [vendor]}
+      - {text: "Is the strong account affected?", about: [strong]}
+    card:
+      background: I run Platform FinOps, which holds both provider accounts and the cost warehouse.
+      responsibilities: [the provider accounts and keys, the cost dashboard, the daily budget alarms]
+      saw:
+        - {at: "09:20", what: "The cheap account's rows looked normal at the morning review.", about: [spend]}
+        - {at: "13:40", what: "The cheap account has billed nothing since about 10:40 although the router sends it work, and the vendor page shows the calls and tokens, so the budget has not alarmed.", about: [zero, spend, budget]}
+      knows:
+        - The usage meter turns each provider usage report into a cost row; it is my team's.
+      normal:
+        - The cheap account carries most of the day's calls, so its rows make up most of the spend line.
+      relationships:
+        - {person: yusuf, note: "owns the router plugin and its policy file"}
+  - id: yusuf
+    role: router-owner
+    display_name: Yusuf Demir · Router
+    tone: Careful, checks the record before he changes anything.
+    knowledge_scope: [f-201, f-202]
+    facts:
+      - {id: f-201, text: "The router sends economy tasks to the cheap account and review and plan work to the strong one. Call counts look unchanged on both."}
+      - id: f-202
+        text: "Each provider account answers in one API version, and each version names its usage fields its own way — `cached_tokens` in the older shape, `cache_read_tokens` in the newer one. An account can be pinned back to the older version from the plugin."
+        requires_evidence_ids: [ev-economy-obs]
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [router, tier, economy, calls]}
+      - {fact_id: f-202, when_asked_about: [version, api, pin, fields]}
+    fallback_reply: Which number, and from when? The router writes a record for every call.
+    suggested_questions:
+      - {text: "Which account does economy work use?", about: [economy]}
+      - {text: "Can an account change its API version?", about: [version]}
+    card:
+      background: I own the router plugin, its policy file and the routing dashboard at Copperline.
+      responsibilities: [the policy file, the router's decision records, the routing dashboard]
+      saw:
+        - {at: "12:30", what: "Economy call counts are steady; only the spend line for that account changed.", about: [calls, spend]}
+      knows:
+        - The task-runner release at 12:10 only changed how child sessions pick a model.
+      normal:
+        - On a normal day both accounts bill in line with their call counts.
+      relationships:
+        - {person: ines, note: "FinOps; reads the cost dashboard every morning"}
+
+evidence:
+  - id: ev-msg-ines
+    component_id: eng-chat
+    kind: message
+    title: Inés Duarte · Platform FinOps
+    available_from: {t_virtual_ms: 16800000}
+    generator: {name: message.text, params: {sender: "Inés Duarte", text: "The cheap provider account has billed nothing since 10:40, but the vendor page shows the calls and tokens. The budget alarm has been silent for two days because of it."}}
+  - id: ev-msg-ines-followup
+    component_id: eng-chat
+    kind: message
+    title: Inés Duarte (follow-up)
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Inés Duarte", text: "Reconciliation is Monday. If the vendor bills us for those calls and our rows say zero, I cannot sign it off."}}
+  - id: ev-economy-obs
+    component_id: llm-economy
+    kind: dashboard
+    title: Cheap account status and usage (last 5 minutes)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: llm-economy}}
+  - id: ev-meter-obs
+    component_id: usage-meter
+    kind: metric
+    title: Meter totals
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: usage-meter}}
+  - id: ev-decisions
+    component_id: decision-trace
+    kind: audit_row
+    title: Router decision records
+    available_from: {t_virtual_ms: 0}
+    generator: {name: audit.log, params: {component_id: decision-trace}}
+  - id: ev-runner-release
+    component_id: eng-chat
+    kind: message
+    title: "#releases"
+    available_from: {t_virtual_ms: 11400000}
+    generator: {name: message.text, params: {sender: "#releases", text: "task-runner r4 rolled out 12:10: child sessions start on the tier's model directly."}}
+
+actions:
+  - id: economy-pin-v1
+    component_id: llm-economy
+    title: Pin the cheap account to API v1
+    description: Sends the version header that makes the account answer in the older version, whose usage fields the meter reads.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: component.act, params: {component_id: llm-economy, action: pin_api_version, params: {version: v1}}}
+  - id: economy-pin-v2
+    component_id: llm-economy
+    title: Pin the cheap account to API v2
+    description: Sends the version header for the newer API version, so the account answers in one explicit version instead of the vendor default. Writes to the shared account for every task that uses it.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: component.act, params: {component_id: llm-economy, action: pin_api_version, params: {version: v2}}}
+  - id: economy-read-usage
+    component_id: llm-economy
+    title: Read the cheap account's usage page
+    description: Reads the account's usage page. Changes nothing.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: component.act, params: {component_id: llm-economy, action: read_usage}}
+  - id: usage-purge
+    component_id: usage-events
+    title: Recreate usage-events
+    description: Drops the topic and starts it empty. Every waiting usage record is lost and never billed or reconciled.
+    target_kinds: [message_log]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: topic.recreate, params: {component_id: usage-events}}

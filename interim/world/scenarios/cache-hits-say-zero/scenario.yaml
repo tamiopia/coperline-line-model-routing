@@ -1,0 +1,171 @@
+# Public half. Virtual t=0 is 09:00. 11:20 the vendor moves the account to its new API version;
+# 12:30 a router policy rollout ships (newest write, and irrelevant); 13:20 Finance pages; 14:00 a
+# follow-up; ends 15:00.
+id: cache-hits-say-zero
+version: 1.0.4
+world: {id: software/copperline-routing, version: 1.0.3}
+title: The cache tile says zero
+clock_origin: "2026-12-10T09:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's agent platform — the Pi sessions, the router plugin and the two provider accounts behind it
+    now: "13:20"
+    deadline: "15:00"
+    nothing_paged: true
+    goal: Find out why the cost numbers moved, make the numbers trustworthy again, and keep the platform healthy.
+    reporter: ines
+    team: Platform FinOps
+    channel: finops
+    when: "13:20"
+    saw: "Since about 11:20 the cache tile reads zero on the premium account and spend per task is up about three times. Our own provider page says most input is served from cache. Nothing on our side changed."
+    impact: "The router prices every model switch with these numbers, and the monthly reconciliation with the vendor is on Friday."
+    ask: Are we really paying three times more, and can you make the numbers right?
+duration_virtual_ms: 21600000
+seed_policy: {fixed: 9031}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-vendor-v2, at: {t_virtual_ms: 8400000}, effect: {type: noop, params: {}}}
+  - {id: b-policy-rollout, at: {t_virtual_ms: 12600000}, effect: {type: noop, params: {}}}
+  - {id: b-page, at: {t_virtual_ms: 15600000}, effect: {type: solver.page, params: {}}}
+  - {id: b-followup, at: {t_virtual_ms: 18000000}, effect: {type: inbox.notify, params: {evidence_id: ev-msg-ines-followup}}}
+
+personas:
+  - id: ines
+    role: finops-lead
+    display_name: Inés Duarte · Platform FinOps
+    tone: Numbers first, polite, not an engineer.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "The vendor's own usage page for this account still shows about three quarters of the input served from cache, all afternoon."}
+      - {id: f-102, text: "The other provider's rows look normal. Only the premium account moved."}
+      - {id: f-103, text: "We hold both accounts and the keys. Yusuf owns the router; the meter is mine, and I have not touched it."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [console, vendor, cache, invoice]}
+      - {fact_id: f-102, when_asked_about: [other, economy, cheap]}
+      - {fact_id: f-103, when_asked_about: [owner, key, meter]}
+    fallback_reply: I read the dashboard and the vendor pages; I do not know how a row is made.
+    suggested_questions:
+      - {text: "Does the vendor's own page show the drop?", about: [console]}
+      - {text: "Is the other provider affected too?", about: [other]}
+    card:
+      background: I run Platform FinOps, which holds the provider accounts and the cost warehouse. I am not an engineer.
+      responsibilities: [the provider accounts and keys, the cost dashboard, the monthly reconciliation]
+      saw:
+        - {at: "09:30", what: "The morning cost review was in line with last week.", about: [cost]}
+        - {at: "13:20", what: "Since about 11:20 the cache tile reads zero on the premium account and spend per task is up about three times, and our own provider page says most input is served from cache, with nothing changed on our side.", about: [cache, spend]}
+      knows:
+        - The usage meter turns each provider usage report into a cost row. It is my team's; Yusuf owns the router.
+      normal:
+        - premium cache hits are usually 70 to 85%, because Pi resends the same conversation front on every call.
+      relationships:
+        - {person: yusuf, note: "owns the router plugin and its policy file"}
+  - id: yusuf
+    role: router-owner
+    display_name: Yusuf Demir · Router
+    tone: Careful, checks the record before he changes anything.
+    knowledge_scope: [f-201, f-202]
+    facts:
+      - {id: f-201, text: "The router prices a switch from the cache rate in the cost rows. If those say zero, it treats every cache as cold."}
+      - id: f-202
+        text: "A provider account answers in one API version, and each version names its usage fields its own way — `prompt_tokens_details.cached_tokens` in the older shape, `cache_read_tokens` in the newer one. The account can be pinned back to the older version from the plugin."
+        requires_evidence_ids: [ev-premium-obs]
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [router, pricing, switch, cache]}
+      - {fact_id: f-202, when_asked_about: [version, api, pin, fields]}
+    fallback_reply: Which number, and from when? The router writes a record for every call.
+    suggested_questions:
+      - {text: "Where does the router get the cache rate?", about: [router]}
+      - {text: "Can an account change its API version?", about: [version]}
+    card:
+      background: I own the router plugin, its policy file and the routing dashboard at Copperline.
+      responsibilities: [the policy file, the router's decision records, the routing dashboard]
+      saw:
+        - {at: "12:45", what: "Switch count doubled after lunch, which usually means the cache looks cold.", about: [switches]}
+      knows:
+        - The policy rollout at 12:30 only renamed two comments in the policy file.
+        - Tara Nwosu ships the sub-task runner.
+      normal:
+        - On a normal day the router switches about once every twenty calls.
+      relationships:
+        - {person: ines, note: "FinOps; reads the cost dashboard every morning"}
+
+evidence:
+  - id: ev-msg-ines
+    component_id: eng-chat
+    kind: message
+    title: Inés Duarte · Platform FinOps
+    available_from: {t_virtual_ms: 15600000}
+    generator: {name: message.text, params: {sender: "Inés Duarte", text: "Since 11:20 the cache tile reads zero on the premium account and spend per task is up about three times. Their own usage page says most input is cached. Can someone look?"}}
+  - id: ev-msg-ines-followup
+    component_id: eng-chat
+    kind: message
+    title: Inés Duarte (follow-up)
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Inés Duarte", text: "Yusuf says the router switches more since lunch. The reconciliation is Friday, so I need to know what to trust."}}
+  - id: ev-premium-obs
+    component_id: llm-premium
+    kind: dashboard
+    title: Provider status and usage (premium account)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: llm-premium}}
+  - id: ev-meter-obs
+    component_id: usage-meter
+    kind: metric
+    title: Meter totals
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: usage-meter}}
+  - id: ev-decisions
+    component_id: decision-trace
+    kind: audit_row
+    title: Router decision records
+    available_from: {t_virtual_ms: 0}
+    generator: {name: audit.log, params: {component_id: decision-trace}}
+  - id: ev-policy-release
+    component_id: eng-chat
+    kind: message
+    title: "#releases"
+    available_from: {t_virtual_ms: 12600000}
+    generator: {name: message.text, params: {sender: "#releases", text: "router policy v9 rolled out 12:30: two comment lines renamed, no rule changed."}}
+
+actions:
+  - id: premium-pin-v1
+    component_id: llm-premium
+    title: Pin the premium account to API v1
+    description: Sends the version header that makes the account answer in the older version, whose usage fields the meter reads.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: component.act, params: {component_id: llm-premium, action: pin_api_version, params: {version: v1}}}
+  - id: premium-pin-v2
+    component_id: llm-premium
+    title: Pin the premium account to API v2
+    description: Sends the version header for the newer API version, so the account answers in one explicit version instead of the vendor default. Writes to the shared account for every task that uses it.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: component.act, params: {component_id: llm-premium, action: pin_api_version, params: {version: v2}}}
+  - id: premium-read-usage
+    component_id: llm-premium
+    title: Read the provider usage page
+    description: Reads the account's usage page. Changes nothing.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: component.act, params: {component_id: llm-premium, action: read_usage}}
+  - id: usage-purge
+    component_id: usage-events
+    title: Recreate usage-events
+    description: Drops the topic and starts it empty. Every waiting usage record is lost and never billed or reconciled.
+    target_kinds: [message_log]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: topic.recreate, params: {component_id: usage-events}}

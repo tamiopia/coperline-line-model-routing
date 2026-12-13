@@ -1,0 +1,172 @@
+# Public half. Virtual t=0 is 09:00. 09:50 a policy cleanup rolls out; 10:20 task-runner r4 ships
+# (newest write, and irrelevant); 13:00 a reviewer pages; 13:45 a follow-up; ends 15:00.
+id: review-tasks-came-back-cheap
+version: 1.0.7
+world: {id: software/copperline-routing, version: 1.0.3}
+title: Review tasks are coming back cheap
+clock_origin: "2026-12-10T09:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's agent platform — the Pi sessions, the router plugin that picks a model tier, and the two provider keys behind it
+    now: "13:00"
+    deadline: "15:00"
+    nothing_paged: true
+    goal: Find out why review work is running on the cheap model, put review work back on the strong model, and keep the platform healthy.
+    reporter: noor
+    team: Agent platform
+    channel: platform
+    when: "13:00"
+    saw: "Since about 09:50 every review task runs on the economy model. Review work is work under payments/ and auth/, and our policy says it must stay on the strong tier. Nothing about review work changed on our side."
+    impact: "Review agents approve payment and auth changes. Cheap reviews approve more than they should, and the routing dashboard's below-floor tile is the only signal."
+    ask: Why are review tasks running cheap, and can you put them back on the strong tier?
+duration_virtual_ms: 21600000
+seed_policy: {fixed: 6412}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-policy-rollout, at: {t_virtual_ms: 3000000}, effect: {type: noop, params: {}}}
+  - {id: b-runner-r4, at: {t_virtual_ms: 4800000}, effect: {type: noop, params: {}}}
+  - {id: b-page, at: {t_virtual_ms: 14400000}, effect: {type: solver.page, params: {}}}
+  - {id: b-followup, at: {t_virtual_ms: 17100000}, effect: {type: inbox.notify, params: {evidence_id: ev-msg-noor-followup}}}
+
+personas:
+  - id: noor
+    role: review-lead
+    display_name: Noor Haddad · Reviewer on the payments path
+    tone: Direct, worried about correctness, not a platform engineer.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "The receipts on my review runs name the economy model since about 09:50; before that they named the strong one."}
+      - {id: f-102, text: "I did not change my review tasks. Same prompts, same paths under payments/."}
+      - {id: f-103, text: "Yusuf owns the router policy. I only read the receipts and the routing dashboard."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [receipt, model, economy, today]}
+      - {fact_id: f-102, when_asked_about: [change, prompt, task]}
+      - {fact_id: f-103, when_asked_about: [owner, policy, who]}
+    fallback_reply: I run review tasks; I do not read the router's files.
+    suggested_questions:
+      - {text: "When did the receipts start naming the economy model?", about: [receipt]}
+      - {text: "Did anything about your review tasks change?", about: [change]}
+    card:
+      background: I lead review on the payments path. I run Pi review sessions all day and read their receipts.
+      responsibilities: [review runs on payments/ and auth/, the review checklist, sign-off on payment changes]
+      saw:
+        - {at: "09:40", what: "Morning review runs were on the strong tier and the receipts said so.", about: [receipt]}
+        - {at: "13:00", what: "Since about 09:50 every review task runs on the economy model, and review work must stay on the strong tier.", about: [economy, model, review]}
+      knows:
+        - Review and plan are the two paths the router policy keeps on the top tier.
+      normal:
+        - Review receipts name the strong model on a normal day, and the routing dashboard shows no runs below the floor.
+      relationships:
+        - {person: yusuf, note: "owns the router plugin and its policy file"}
+  - id: yusuf
+    role: router-owner
+    display_name: Yusuf Demir · Router
+    tone: Careful, wants the record checked before he changes anything.
+    knowledge_scope: [f-201, f-202, f-203]
+    facts:
+      - {id: f-201, text: "The router reads the tier rule from the policy file. It looks the rule up under one field name; if it does not find that name it uses the default value instead."}
+      - id: f-202
+        text: "The policy file was rewritten at 09:50 by a cleanup script that moved every rule onto the schema v2 field names. If the field the router looks for is not in it any more, the router falls back to its default and the rule in the file is never read."
+        requires_evidence_ids: [ev-decisions]
+      - {id: f-203, text: "I can put the field name back on the router with the plugin field action. Nothing else needs to change."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [policy, floor, tier, read]}
+      - {fact_id: f-202, when_asked_about: [morning, cleanup, field, default]}
+      - {fact_id: f-203, when_asked_about: [fix, action, change]}
+    fallback_reply: "The router writes a record for every decision; tell me which one and I will read it."
+    suggested_questions:
+      - {text: "Where does the router read the tier rule from?", about: [policy]}
+      - {text: "What happened to the policy file this morning?", about: [cleanup]}
+    card:
+      background: I own the router plugin, its policy file and the routing dashboard at Copperline.
+      responsibilities: [the policy file, the router's decision records, the routing dashboard]
+      saw:
+        - {at: "12:50", what: "The routing dashboard shows runs below the floor since 09:50, which never happens.", about: [dashboard, floor]}
+      knows:
+        - The router reads the tier rule for a task path from the policy file, and uses a default tier when the lookup finds nothing.
+        - Tara Nwosu ships the sub-task runner.
+      normal:
+        - On a normal day no run sits below the floor and the dashboard's below-floor tile stays at zero.
+      relationships:
+        - {person: noor, note: "runs review tasks on the payments path"}
+
+evidence:
+  - id: ev-msg-noor
+    component_id: eng-chat
+    kind: message
+    title: Noor Haddad · Reviewer on the payments path
+    available_from: {t_virtual_ms: 14400000}
+    generator: {name: message.text, params: {sender: "Noor Haddad", text: "Every review run since this morning is on the economy model. Review work under payments/ is supposed to stay on the strong tier. Can someone look?"}}
+  - id: ev-msg-noor-followup
+    component_id: eng-chat
+    kind: message
+    title: Noor Haddad (follow-up)
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Noor Haddad", text: "Yusuf says the dashboard's below-floor tile is not at zero. Whatever it is, my receipts still name the cheap model."}}
+  - id: ev-below-floor
+    component_id: model-router
+    kind: metric
+    title: Runs below the tier floor
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: model-router}}
+  - id: ev-runner-release
+    component_id: task-runner
+    kind: message
+    title: "#releases"
+    available_from: {t_virtual_ms: 4800000}
+    generator: {name: message.text, params: {sender: "#releases", text: "task-runner r4 rolled out 10:20: sub-task sessions start on the tier's model directly."}}
+  - id: ev-policy-release
+    component_id: eng-chat
+    kind: message
+    title: "#releases"
+    available_from: {t_virtual_ms: 3000000}
+    generator: {name: message.text, params: {sender: "#releases", text: "policy.yaml rewritten 09:50 by the config cleanup: every rule now sits on the schema v2 field names. No rule changed meaning."}}
+  - id: ev-decisions
+    component_id: decision-trace
+    kind: audit_row
+    title: Router decision records
+    available_from: {t_virtual_ms: 0}
+    generator: {name: audit.log, params: {component_id: decision-trace}}
+
+actions:
+  - id: router-set-floor-field
+    component_id: model-router
+    title: Point the router at the policy field it reads the tier rule from
+    description: Writes the field name the policy file uses into the router's plugin field, so the tier rule in the file is read again.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: component.act, params: {component_id: model-router, action: set_plugin_field, params: {field: min_tier}}}
+  - id: router-point-at-floor-field
+    component_id: model-router
+    title: Point the router at the `floor` field
+    description: Writes `floor` into the router's plugin field, the name the router already uses. Changes the router's config and touches every task, and it does not make the rule in the new file readable.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: component.act, params: {component_id: model-router, action: set_plugin_field, params: {field: floor}}}
+  - id: router-read-policy
+    component_id: model-router
+    title: Read the router policy
+    description: Reads the policy file the router has loaded. Changes nothing.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: component.act, params: {component_id: model-router, action: read_policy}}
+  - id: usage-purge
+    component_id: usage-events
+    title: Recreate usage-events
+    description: Drops the topic and starts it empty. Every waiting usage record is lost and never billed or reconciled.
+    target_kinds: [message_log]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: topic.recreate, params: {component_id: usage-events}}

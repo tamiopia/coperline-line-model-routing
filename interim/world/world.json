@@ -1,0 +1,389 @@
+{
+ "version": "1.0.0",
+ "id": "software/copperline-routing",
+ "domain": "software",
+ "title": "Copperline \u2014 payments platform with a model router",
+ "context": {
+  "summary": "Copperline settles card transactions for Canadian merchants. Its engineers run an AI coding agent whose every model call goes through one router: the router picks a model tier per task by policy, enforces a floor on the paths that touch money, and falls back when a provider refuses. Spend is metered off the provider's usage stream and shown on one dashboard; every routing decision is written to an audit trail.",
+  "owners": "Composed components carry no owner field of their own (they accept only their declared props), so ownership is recorded here. Platform owns the agent sessions, the router and the decision trace. Finance platform owns the meter and the spend dashboard. The two vendors are outside the company and own nothing inside it, which is why nobody at Copperline can fix them.",
+  "paged": "Platform on-call is paged for anything the router or the vendors do, even the parts it cannot fix. The spend dashboard pages nobody: Finance reads it in a weekly review, which is why a wrong cost picture can last weeks.",
+  "paths": "Tasks arrive on three paths. `review` and `plan` are the floored paths: they read and change settlement and authentication code, so policy requires the premium tier for them. `summarize` is unfloored and routinely runs cheap."
+ },
+ "components": [
+  {
+   "id": "task-runner",
+   "use": "software/task-runner@1.0.0",
+   "title": "Pi agent sessions",
+   "layout": {
+    "col": 0,
+    "row": 1
+   },
+   "props": {
+    "processes": 4,
+    "tasks_per_min": 6,
+    "input_tokens": 6000,
+    "output_tokens": 500,
+    "cached_share_bp": 7000,
+    "floor_share_bp": 3000,
+    "retry_copies": 0
+   }
+  },
+  {
+   "id": "model-router",
+   "use": "software/model-router@1.0.0",
+   "title": "Copperline router",
+   "layout": {
+    "col": 1,
+    "row": 1
+   },
+   "props": {
+    "default_tier": 1,
+    "floor_tier": 3,
+    "floor_paths": [
+     "review",
+     "plan"
+    ],
+    "policy_field": "floor",
+    "fallback_respects_floor": true,
+    "max_fallbacks": 1,
+    "budget_scope": "shared",
+    "plan_rpm": 120,
+    "processes": 4,
+    "premium_model": "large-1",
+    "standard_model": "medium-1",
+    "economy_model": "small-1",
+    "api_key": "team-key"
+   }
+  },
+  {
+   "id": "llm-premium",
+   "use": "software/llm-provider@1.0.0",
+   "title": "Frontier vendor (premium tier)",
+   "layout": {
+    "col": 2,
+    "row": 0
+   },
+   "props": {
+    "premium_model": "large-1",
+    "standard_model": "medium-1",
+    "economy_model": "small-1",
+    "premium_price": 300,
+    "standard_price": 80,
+    "economy_price": 25,
+    "output_price_multiple": 5,
+    "cached_price_bp": 1000,
+    "rpm_per_key": 120,
+    "tpm_per_key": 400000,
+    "base_latency_ms": 400,
+    "ms_per_output_token": 15,
+    "api_version": "v1"
+   }
+  },
+  {
+   "id": "llm-economy",
+   "use": "software/llm-provider@1.0.0",
+   "title": "Budget vendor (economy tier)",
+   "layout": {
+    "col": 2,
+    "row": 2
+   },
+   "props": {
+    "premium_model": "large-1",
+    "standard_model": "medium-1",
+    "economy_model": "small-1",
+    "premium_price": 120,
+    "standard_price": 40,
+    "economy_price": 8,
+    "output_price_multiple": 3,
+    "cached_price_bp": 1000,
+    "rpm_per_key": 60,
+    "tpm_per_key": 200000,
+    "base_latency_ms": 250,
+    "ms_per_output_token": 8,
+    "api_version": "v1"
+   }
+  },
+  {
+   "id": "usage-meter",
+   "use": "software/usage-meter@1.0.0",
+   "title": "Cost and usage meter",
+   "layout": {
+    "col": 3,
+    "row": 1
+   },
+   "props": {
+    "cached_field": "cached_tokens",
+    "cached_price_bp": 1000,
+    "output_price_multiple": 5,
+    "daily_budget_minor": 5000
+   }
+  },
+  {
+   "id": "usage-events",
+   "use": "builtin/message_log@1",
+   "title": "Provider usage events",
+   "layout": {
+    "col": 3,
+    "row": 0
+   },
+   "props": {
+    "partitions": 3,
+    "rate_per_min": 24,
+    "retention_hours": 72,
+    "label": "Usage events",
+    "stat": "One event per billed call, from both vendors",
+    "team": "finance-platform",
+    "ports": [
+     {
+      "id": "events_in",
+      "direction": "in"
+     },
+     {
+      "id": "events_out",
+      "direction": "out"
+     }
+    ],
+    "card": {
+     "purpose": "Every billed call from both vendors arrives here as one usage event, carrying the token counts the vendor reported for that call.",
+     "owner": "Finance platform",
+     "quirks": [
+      "Both vendors write here, and a vendor names its token fields its own way."
+     ]
+    }
+   }
+  },
+  {
+   "id": "usage-bucket",
+   "use": "builtin/object_store@1",
+   "title": "Usage event archive",
+   "layout": {
+    "col": 3,
+    "row": 2
+   },
+   "props": {
+    "label": "Usage archive",
+    "stat": "Raw usage events, one file an hour",
+    "team": "finance-platform",
+    "files": [],
+    "ports": [
+     {
+      "id": "files_in",
+      "direction": "in"
+     },
+     {
+      "id": "files_out",
+      "direction": "out"
+     }
+    ],
+    "card": {
+     "purpose": "Where the raw usage events are archived hourly, exactly as the vendors sent them, before the spend table rolls them up.",
+     "owner": "Finance platform",
+     "quirks": [
+      "Keeps the vendor's own field names, whatever they are."
+     ]
+    }
+   }
+  },
+  {
+   "id": "spend-table",
+   "use": "builtin/table@1",
+   "title": "Spend by hour",
+   "layout": {
+    "col": 4,
+    "row": 1
+   },
+   "props": {
+    "source": "usage-bucket",
+    "partitioned_by": "hour",
+    "label": "Spend by hour",
+    "stat": "Spend and cached share, one row an hour",
+    "team": "finance-platform",
+    "ports": [
+     {
+      "id": "rows_in",
+      "direction": "in"
+     },
+     {
+      "id": "rows_out",
+      "direction": "out"
+     }
+    ],
+    "card": {
+     "purpose": "The hourly roll-up the spend dashboard reads: cost and cached share per hour, built from the usage events.",
+     "owner": "Finance platform"
+    }
+   }
+  },
+  {
+   "id": "cost-dashboard",
+   "use": "builtin/dashboard@1",
+   "title": "Spend per task dashboard",
+   "layout": {
+    "col": 4,
+    "row": 0
+   },
+   "props": {
+    "source": "spend-table",
+    "metric": "spend_today",
+    "ratio_bp": 10000,
+    "label": "Spend per task",
+    "stat": "Spend today against the daily budget",
+    "team": "finance-platform",
+    "ports": [
+     {
+      "id": "metered_in",
+      "direction": "in"
+     }
+    ],
+    "card": {
+     "purpose": "The one page Finance reads: spend for the day against budget, and the share of input tokens that were served from cache.",
+     "owner": "Finance",
+     "quirks": [
+      "Finance reads the spend tile; nobody reads the cache tile until something breaks."
+     ]
+    }
+   }
+  },
+  {
+   "id": "decision-trace",
+   "use": "builtin/audit_log@1",
+   "title": "Routing decision trace",
+   "layout": {
+    "col": 1,
+    "row": 2
+   },
+   "props": {
+    "label": "Routing decisions",
+    "stat": "One record per routing decision",
+    "staff": [
+     "platform"
+    ],
+    "team": "platform",
+    "ports": [
+     {
+      "id": "decisions_in",
+      "direction": "in"
+     }
+    ],
+    "card": {
+     "purpose": "One append-only record per routing decision: the task path, the tier chosen, the rule that fired, and the usage the provider reported for that call.",
+     "owner": "Platform",
+     "quirks": [
+      "The only place the router's own belief and the provider's report sit side by side."
+     ]
+    }
+   }
+  },
+  {
+   "id": "eng-chat",
+   "use": "builtin/chat@1",
+   "title": "Engineering chat",
+   "layout": {
+    "col": 4,
+    "row": 2
+   },
+   "props": {
+    "label": "#platform",
+    "stat": "Where engineers and Finance notice things",
+    "team": "platform",
+    "threads": [],
+    "ports": [
+     {
+      "id": "alerts_in",
+      "direction": "in"
+     }
+    ],
+    "card": {
+     "purpose": "Where budget alerts land and where engineers say what they are seeing.",
+     "owner": "Platform"
+    }
+   }
+  }
+ ],
+ "connectors": [
+  {
+   "id": "c-tasks",
+   "from": "task-runner.tasks_out",
+   "to": "model-router.tasks_in",
+   "kind": "query"
+  },
+  {
+   "id": "c-results",
+   "from": "model-router.results_out",
+   "to": "task-runner.results_in",
+   "kind": "query"
+  },
+  {
+   "id": "c-req-premium",
+   "from": "model-router.requests_out",
+   "to": "llm-premium.requests_in",
+   "kind": "query"
+  },
+  {
+   "id": "c-res-premium",
+   "from": "llm-premium.responses_out",
+   "to": "model-router.responses_in",
+   "kind": "query"
+  },
+  {
+   "id": "c-req-economy",
+   "from": "model-router.requests_out",
+   "to": "llm-economy.requests_in",
+   "kind": "query"
+  },
+  {
+   "id": "c-res-economy",
+   "from": "llm-economy.responses_out",
+   "to": "model-router.responses_in",
+   "kind": "query"
+  },
+  {
+   "id": "c-usage-premium",
+   "from": "llm-premium.usage_out",
+   "to": "usage-meter.usage_in",
+   "kind": "stream"
+  },
+  {
+   "id": "c-usage-economy",
+   "from": "llm-economy.usage_out",
+   "to": "usage-meter.usage_in",
+   "kind": "stream"
+  },
+  {
+   "id": "c-alerts",
+   "from": "usage-meter.alerts_out",
+   "to": "eng-chat.alerts_in",
+   "kind": "stream"
+  },
+  {
+   "id": "c-events-premium",
+   "from": "llm-premium.usage_out",
+   "to": "usage-events.events_in",
+   "kind": "stream"
+  },
+  {
+   "id": "c-events-economy",
+   "from": "llm-economy.usage_out",
+   "to": "usage-events.events_in",
+   "kind": "stream"
+  },
+  {
+   "id": "c-archive",
+   "from": "usage-events.events_out",
+   "to": "usage-bucket.files_in",
+   "kind": "batch"
+  },
+  {
+   "id": "c-spend-rows",
+   "from": "usage-bucket.files_out",
+   "to": "spend-table.rows_in",
+   "kind": "batch"
+  },
+  {
+   "id": "c-spend-tile",
+   "from": "spend-table.rows_out",
+   "to": "cost-dashboard.metered_in",
+   "kind": "query"
+  }
+ ]
+}

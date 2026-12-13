@@ -1,0 +1,62 @@
+Traceback (most recent call last):
+  File "C:\Users\yoni\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\trial\deadline.py", line 56, in wait_for_real_time
+    result = await aw
+             ^^^^^^^^
+  File "C:\Users\yoni\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\verifier\verifier.py", line 269, in verify
+    await self.environment.exec(
+  File "C:\Users\yoni\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\environments\docker\docker.py", line 1407, in exec
+    return await self._compose_exec(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\yoni\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\environments\docker\docker.py", line 1484, in _compose_exec
+    return await self._run_docker_compose_command(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\yoni\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\environments\docker\docker.py", line 801, in _run_docker_compose_command
+    result = await self._collect_buffered_output(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\yoni\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\environments\docker\docker.py", line 831, in _collect_buffered_output
+    stdout_bytes, stderr_bytes = await process.communicate(input=stdin_data)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\yoni\AppData\Roaming\uv\python\cpython-3.12.16-windows-x86_64-none\Lib\asyncio\subprocess.py", line 201, in communicate
+    stdin, stdout, stderr = await tasks.gather(stdin, stdout, stderr)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\yoni\AppData\Roaming\uv\python\cpython-3.12.16-windows-x86_64-none\Lib\asyncio\subprocess.py", line 181, in _read_stream
+    output = await stream.read()
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\yoni\AppData\Roaming\uv\python\cpython-3.12.16-windows-x86_64-none\Lib\asyncio\streams.py", line 706, in read
+    block = await self.read(self._limit)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\yoni\AppData\Roaming\uv\python\cpython-3.12.16-windows-x86_64-none\Lib\asyncio\streams.py", line 713, in read
+    await self._wait_for_data('read')
+  File "C:\Users\yoni\AppData\Roaming\uv\python\cpython-3.12.16-windows-x86_64-none\Lib\asyncio\streams.py", line 545, in _wait_for_data
+    await self._waiter
+asyncio.exceptions.CancelledError
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\yoni\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\trial\trial.py", line 1010, in _verify_with_timeout
+    return await wait_for_real_time(verifier.verify(), timeout=timeout_sec)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\yoni\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\trial\deadline.py", line 43, in wait_for_real_time
+    async with asyncio.timeout(timeout) as cm:
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\yoni\AppData\Roaming\uv\python\cpython-3.12.16-windows-x86_64-none\Lib\asyncio\timeouts.py", line 115, in __aexit__
+    raise TimeoutError from exc_val
+TimeoutError
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\yoni\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\trial\trial.py", line 617, in run
+    await self._run()
+  File "C:\Users\yoni\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\trial\single_step.py", line 52, in _run
+    await self._run_verifier()
+  File "C:\Users\yoni\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\trial\single_step.py", line 109, in _run_verifier
+    self.result.verifier_result = await self._run_shared_verifier(
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\yoni\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\trial\trial.py", line 1047, in _run_shared_verifier
+    return await self._verify_with_timeout(verifier, timeout_sec)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\yoni\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\trial\trial.py", line 1014, in _verify_with_timeout
+    raise VerifierTimeoutError(
+harbor.trial.errors.VerifierTimeoutError: Verifier execution timed out after 120.0 seconds

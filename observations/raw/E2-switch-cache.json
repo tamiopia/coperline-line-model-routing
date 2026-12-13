@@ -1,0 +1,243 @@
+{
+  "experiment": "E2-switch-cache",
+  "sequence": [
+    "liquid",
+    "liquid",
+    "nvidia",
+    "liquid"
+  ],
+  "records": [
+    {
+      "call_index": 1,
+      "model_name": "liquid",
+      "model_id": "liquid/lfm-3-1.7b:free",
+      "waited_s": 0,
+      "http_status": 200,
+      "elapsed_s": 2.1,
+      "response": {
+        "id": "gen-1796747123-Z0KQ1vSRNSPbiS1Vhfzn",
+        "object": "chat.completion",
+        "created": 1796747123,
+        "model": "liquid/lfm-3-1.7b:free",
+        "provider": "Liquid",
+        "system_fingerprint": null,
+        "service_tier": null,
+        "choices": [
+          {
+            "index": 0,
+            "logprobs": null,
+            "finish_reason": "length",
+            "native_finish_reason": "length",
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "refusal": null,
+              "reasoning": "We need to parse the user's input",
+              "reasoning_details": [
+                {
+                  "type": "reasoning.text",
+                  "text": "We need to parse the user's input",
+                  "format": "unknown",
+                  "index": 0
+                }
+              ]
+            }
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 1597,
+          "completion_tokens": 8,
+          "total_tokens": 1605,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 8,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      },
+      "cache": {
+        "prompt_tokens": 1597,
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost": 0
+      }
+    },
+    {
+      "call_index": 2,
+      "model_name": "liquid",
+      "model_id": "liquid/lfm-3-1.7b:free",
+      "waited_s": 0,
+      "http_status": 429,
+      "elapsed_s": 5.45,
+      "response": {
+        "error": {
+          "message": "Provider returned error",
+          "code": 429,
+          "metadata": {
+            "raw": "liquid/lfm-3-1.7b:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok",
+            "provider_name": "Liquid",
+            "is_byok": false,
+            "provider_error_code": "model_rate_limit_exceeded",
+            "limit_source": "upstream_provider_shared_pool",
+            "remedy_hint": "Retry shortly, add your own provider key to use your own limits (https://openrouter.ai/workspaces/default/byok), or route to another provider with provider routing: https://openrouter.ai/docs/features/provider-routing.",
+            "retry_after_seconds": 1,
+            "retry_after_seconds_raw": 1,
+            "headers": {
+              "Retry-After": "1"
+            }
+          }
+        },
+        "user_id": "user_3FBcm0LxgGZ2xMEpekn9lnU8Lj0"
+      }
+    },
+    {
+      "call_index": 3,
+      "model_name": "nvidia",
+      "model_id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "waited_s": 0,
+      "http_status": 200,
+      "elapsed_s": 1.57,
+      "response": {
+        "id": "gen-1796747129-URS4GpDMtAiIR2atWL2I",
+        "object": "chat.completion",
+        "created": 1796747129,
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "provider": "Nvidia",
+        "system_fingerprint": null,
+        "service_tier": null,
+        "choices": [
+          {
+            "index": 0,
+            "logprobs": null,
+            "finish_reason": "length",
+            "native_finish_reason": "length",
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "refusal": null,
+              "reasoning": "The user is asking me to reply with",
+              "reasoning_details": [
+                {
+                  "type": "reasoning.text",
+                  "text": "The user is asking me to reply with",
+                  "format": "unknown",
+                  "index": 0
+                }
+              ]
+            }
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 1598,
+          "completion_tokens": 8,
+          "total_tokens": 1606,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 8,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      },
+      "cache": {
+        "prompt_tokens": 1598,
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost": 0
+      }
+    },
+    {
+      "call_index": 4,
+      "model_name": "liquid",
+      "model_id": "liquid/lfm-3-1.7b:free",
+      "waited_s": 0,
+      "http_status": 200,
+      "elapsed_s": 2.19,
+      "response": {
+        "id": "gen-1796747131-c4J5U7Q3kTyvxzsj6hB3",
+        "object": "chat.completion",
+        "created": 1796747131,
+        "model": "liquid/lfm-3-1.7b:free",
+        "provider": "Liquid",
+        "system_fingerprint": null,
+        "service_tier": null,
+        "choices": [
+          {
+            "index": 0,
+            "logprobs": null,
+            "finish_reason": "length",
+            "native_finish_reason": "length",
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "refusal": null,
+              "reasoning": "We need to parse the user's input",
+              "reasoning_details": [
+                {
+                  "type": "reasoning.text",
+                  "text": "We need to parse the user's input",
+                  "format": "unknown",
+                  "index": 0
+                }
+              ]
+            }
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 1597,
+          "completion_tokens": 8,
+          "total_tokens": 1605,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 1536,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 8,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      },
+      "cache": {
+        "prompt_tokens": 1597,
+        "cached_tokens": 1536,
+        "cache_write_tokens": 0,
+        "cost": 0
+      }
+    }
+  ]
+}
